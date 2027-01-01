@@ -191,6 +191,9 @@ class BaselineUI(unittest.TestCase):
         self.button("Go to current week").click().run()
         for mode in ["Week", "Month", "Year"]:
             with self.subTest(mode=mode):
+                # Returning to a week selects its Monday, which can be in the
+                # previous month/year. Start each mode check from today.
+                self.button("Go to current week").click().run()
                 self.app.radio(key="dashboard_period").set_value(mode).run()
                 self.assertTrue(self.button("Next →").disabled)
                 self.assertEqual(self.app.date_input(key="dashboard_picker").max, date.today())
