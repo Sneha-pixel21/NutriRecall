@@ -1,199 +1,218 @@
-<div align="center">
-
 # NutriRecall
 
-### AI-Powered Personal Health Tracking & Intelligent Analysis
-**Log your health. Understand your patterns. Get personalised AI advice.**
+Personal health tracking and AI-assisted analysis, built as an academic minor project to explore Streamlit, databases, semantic retrieval, language-model APIs and Docker.
 
+NutriRecall stores dated wellness records, displays historical trends and provides experimental guidance selected from a curated public knowledge base. Personal figures are calculated by Python; general guidance is displayed with sources and qualifications. It is an educational prototype without clinical validation.
 
-</div>
+## Implemented features
 
----
+- Daily weight, protein, sleep and workout logging in SQLite, with one record per date.
+- History with separate editing controls, confirmed deletion and CSV export.
+- Dark Streamlit interface with Week, Month, Year and All time dashboard browsing.
+- Reporting ranges, logging coverage, recorded-day averages and charts. Recorded zeros count; unlogged dates remain unknown.
+- Week Compare for two consecutive rolling seven-day periods. Empty periods do not produce improvement deltas.
+- One assistant interface with recognized direct record summaries, source-based guidance and bounded session follow-ups.
+- Expandable sources, exact evidence, source-review warnings and processing details.
+- Local Docker packaging with persistent external volumes and a localhost-only published port.
 
-## What is NutriRecall?
+Dashboard weeks are Monday–Sunday calendar weeks. Week Compare uses rolling seven-day periods. Assistant summaries use seven days ending on the date selected in the sidebar. These are distinct reporting windows. Current-period dashboard coverage counts elapsed days through today; monthly and yearly headline averages use recorded days directly. Year charts aggregate monthly; All time does so for spans longer than 366 days.
 
-NutriRecall is a full-stack health intelligence system that combines daily fitness logging with a **RAG (Retrieval-Augmented Generation)** pipeline to deliver personalised, data-driven advice — not generic responses.
+The displayed score weights protein, sleep and workout components as 40%/30%/30%, then maps the result to 1–10. The protein reference is weight × 1.6 and the sleep component uses eight hours. These are application heuristics, not medical assessments or individualized prescriptions.
 
-You log your weight, protein, sleep, and workouts. NutriRecall scores your lifestyle, visualises your trends, and lets you ask an AI assistant questions like *"Why am I not gaining muscle?"* — which it answers using **your actual numbers**, not generic advice.
-
----
-## Demo
-<p align="left">
-  <img src="assets/demo/nutrirecall-demo.gif" width="400"/>
-</p>
-
----
- 
-## The Problem It Solves
- 
-Most fitness apps tell you to "eat more protein" or "sleep better." NutriRecall tells you *by how much*, *why it matters for you specifically*, and whether you're actually improving week over week, as it compares your weekly progress.
-it's like you have an assistant tracking your daily nutrition and giving you data backed answers cutreated with own data, and activities.
- 
-It does this by combining a local SQLite health log with a RAG (Retrieval-Augmented Generation) pipeline — so the AI is always grounded in your actual data, not generic training knowledge.
- 
----
-## Features
-
-| Feature | Description |
-|---------|-------------|
-|  **Daily Logging** | Log weight, protein, sleep, workout with SQLite backend — duplicate entries prevented at DB level |
-|  **Dashboard** | Health score gauge, Plotly charts, protein vs target line |
-|  **History** | View, edit, or delete any past entry inline |
-|  **Week Compare** | Side-by-side comparison of this week vs last week across all metrics |
-|  **AI Assistant** | Full RAG pipeline — asks questions answered using your real data |
-|  **Export** | Download all your data as CSV anytime |
-
----
 ## Screenshots
-### Dashboard
-> Visualises your weekly health score, protein intake against your personalised target, sleep average, and workout frequency.
-<p align="left">
-  <img src="assets/screenshots/dashboard.png" width="500"/>
-</p>
 
-### Daily Logging
-> Daily entry form capturing weight, protein, sleep, and workout status, with a 7-day context summary showing real-time health score and metric averages.
-<p align="left">
-  <img src="assets/screenshots/daily-log.png" width="500"/>
-</p>
+The following user-supplied captures use fictional demonstration records. They illustrate the interface and individual responses; they are not a complete acceptance evaluation. The demonstration records were constructed separately from historical test fixtures.
 
-### API vs local LLM
-> Sidebar toggle for switching between Groq API (cloud) and Ollama (local) inference backends, with corresponding API key input field.
-<p align="left">
-  <img src="assets/screenshots/api-vs-local.png" width="500"/>
-</p>
+### November dashboard
 
-### Ai Interface
-> Conversational interface with quick-start prompts and a data transparency panel showing the exact context being passed to the model.
-<p align="left">
-  <img src="assets/screenshots/ai-interface.png" width="500"/>
-</p>
+![November dashboard reporting range, coverage and metrics](assets/screenshots/demo/dashboard_overview.png)
 
----
+![November weight, protein and sleep charts](assets/screenshots/demo/dashboard_charts.png)
+
+### Daily Log and History
+
+![Daily Log input form](assets/screenshots/demo/daily_log.png)
+
+![Fictional record history and editing controls](assets/screenshots/demo/history.png)
+
+### Week Compare
+
+![Rolling seven-day comparison](assets/screenshots/demo/week_compare.png)
+
+### Direct record summary
+
+![Code-rendered summary with six of seven days recorded](assets/screenshots/demo/direct_summary.png)
+
+The displayed 4–10 November demonstration has six recorded days, a 102.5 g recorded-day protein average and approximately 7.1 hours of sleep. These values belong to the demonstration dataset, not every user's records.
+
+### Guidance, sources and exact evidence
+
+![Plant protein guidance with citations and qualifications](assets/screenshots/demo/food_answer.png)
+
+<details>
+<summary>Inspect the sources and exact evidence from this example</summary>
+
+![Sources and review notes](assets/screenshots/demo/food_sources.png)
+
+![Exact evidence](assets/screenshots/demo/food_evidence.png)
+
+</details>
+
+![Recorded sleep figures separated from general guidance](assets/screenshots/demo/mixed_answer.png)
+
+The food example retains extra athlete/supplement context. The mixed sleep example lists all age ranges rather than directly applying the stated age and retains a generic age qualification. These captures should not be described as complete conversational acceptance.
+
 ## Architecture
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                        NutriRecall                          │
-├──────────────┬──────────────────┬───────────────────────────┤
-│   Data Layer │  Scoring Engine  │       AI Pipeline         │
-│              │                  │                           │
-│  SQLite DB   │  Weighted score  │  TF-IDF cosine retrieval  │
-│  UNIQUE date │  protein  40%    │  ChromaDB vector memory   │
-│  constraint  │  sleep    30%    │  Groq / Ollama LLM call   │
-│  No CSV bugs │  workout  30%    │  Personalised response    │
-└──────────────┴──────────────────┴───────────────────────────┘
+```text
+Daily form → validation → SQLite → Python calculations
+                            ├→ Dashboard / History / Week Compare / CSV
+                            └→ selected seven-day record summary
 
-User Query
-    │
-    ├──► TF-IDF retrieval  ──► relevant nutrition knowledge
-    ├──► ChromaDB query    ──► past session memory
-    └──► generate_insights ──► your 7-day summary
-                │
-                └──► Prompt ──► LLM ──► Personalised answer
+Question → request routing
+  ├→ recognized record summary → code-rendered figures (zero LLM calls)
+  ├→ explicitly confirmed help action → curated warning (zero LLM calls)
+  └→ contextual reference resolution only when needed
+       → CPU MiniLM embedding → Chroma public-knowledge retrieval
+       → GPT-OSS-20B via Groq selects evidence
+       → code validates source/item references and renders source content
+       + requested personal figures calculated and displayed locally
 ```
 
-**File structure:**
-```
-NutriRecall/
-├── app.py                  ← Streamlit UI — 5 pages, sidebar nav
-├── requirements.txt
-├── .env.example            ← copy to .env and add your Groq key
-├── utils/
-│   ├── __init__.py
-│   ├── db.py               ← SQLite data layer (CRUD + export)
-│   └── ai.py               ← Scoring, TF-IDF retrieval, ChromaDB, LLM
-├── data/
-│   └── health_logs.db      ← auto-created on first run
-└── chroma_db/              ← auto-created persistent vector store
-```
+The knowledge base contains **16 paraphrased passages**, four each for protein, sleep, activity and weight gain. Sources are NIH ODS, CDC, WHO and NHS. Each passage includes source name, URL, section, checked-on metadata, and population/limitation qualifications. The NHS passages preserve the overdue-review qualification recorded when checked; a stored check date does not imply a new medical review.
 
----
+`sentence-transformers/all-MiniLM-L6-v2` produces **384-dimensional normalized embeddings on the CPU**. Chroma retrieves up to six candidates; the provisional cosine-distance cutoff is 0.60. Distance is not a probability of correctness. The application index is under `chroma_db/knowledge_minilm_v1`.
 
-## Quick Start
+The model selects source IDs and passage or food-item indices. Code checks those references and renders source-derived text, food relationships and qualifications. **Valid references do not prove relevance, completeness or applicability.** Personal-log arithmetic is separate from public evidence.
 
-### 1. Clone the repo
-```bash
+| Request | Normal language-model calls |
+|---|---|
+| Tracking, charts, history and CSV | 0 |
+| Recognized direct record summary | 0 |
+| Standalone supported guidance | 1 evidence-selection call |
+| Contextual follow-up requiring resolution | Up to 1 additional resolution call before selection |
+| Explicitly confirmed curated warning | 0 |
+| Optional evaluation review | 1 additional same-model review call |
+
+Review is an explicit evaluation option, not the default or independent factual verification. Groq calls have a ten-second timeout setting per call and no automatic retries, repairs or provider switching. Unsupported requests can abstain without a selection call when no evidence or log context requires further processing; abstention and routing are not universally reliable.
+
+Conversation context is limited to three completed turns and 6,000 characters. The default selection request includes the question, retrieved public evidence, eligible log-field names and bounded history; it does not receive fresh numerical log values. Previous session answers may contain earlier figures. Explicit evaluation review can receive a relevant fresh summary. New conversation clears context, and changing log sharing starts a new conversation.
+
+The current app does not use the legacy TF-IDF and summary-memory helpers retained in `utils/ai.py` for compatibility. Permanent conversational memory and autonomous agents are not implemented.
+
+## Run locally
+
+Use Python 3.11 and run from the repository root. For example, with Conda:
+
+```powershell
 git clone https://github.com/Sneha-pixel21/NutriRecall.git
 cd NutriRecall
+conda create -n NTR python=3.11
+conda activate NTR
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
 ```
 
-### 2. Install dependencies
-```bash
-pip install -r requirements.txt
+Open the URL printed by Streamlit, normally `http://localhost:8501`. SQLite is created at `data/health_logs.db`; the legacy CSV is not the app's storage backend. An empty installation starts without demonstration or personal records.
+
+For cloud guidance, open **AI settings & data sharing** and enter your own Groq API key. The configured model is **`openai/gpt-oss-20b`**. The app does not automatically load `.env`; notebook and evaluation helpers can use it. Keep keys private. Provider rate limits and availability apply.
+
+First knowledge retrieval may download MiniLM and prepare its index. Tracking pages do not load the embedding model. After caching, embeddings run locally; Groq-backed guidance still requires network access.
+
+Ollama is configurable and defaults to `phi3:mini`. Install the optional Python client with `python -m pip install ollama`, start Ollama separately and select an installed tag. Adapter/mock coverage exists; actual local Ollama model and GPU execution were not verified on the project machine.
+
+To demonstrate direct summaries, enable log sharing and ask `Summarise my logged protein and sleep.` The supported wording is limited: an observed paraphrase containing `last seven days` fell through to the evidence-selection route. Inspect Review details instead of assuming every summary-like question uses zero model calls.
+
+Under **Help & safety**, the user can explicitly select and confirm curated weight-loss warning guidance. This is requested information, not automatic symptom detection.
+
+## Local Docker packaging
+
+The image uses Python 3.11, CPU-only PyTorch and a non-root `appuser`. `.dockerignore` is a build allowlist: credentials, health records, databases, notebooks, evaluation outputs and report files are excluded. Compose publishes only `127.0.0.1:8501`.
+
+| External volume | Container path | Contents |
+|---|---|---|
+| `nutrirecall-dev-data` | `/app/data` | SQLite records |
+| `nutrirecall-dev-chroma` | `/app/chroma_db` | Public knowledge indexes |
+| `nutrirecall-dev-models` | `/home/appuser/.cache/huggingface` | Model cache |
+
+For a fresh installation, create the external volumes and start the service:
+
+```powershell
+docker volume create nutrirecall-dev-data
+docker volume create nutrirecall-dev-chroma
+docker volume create nutrirecall-dev-models
+docker compose up --build -d
 ```
 
-### 3. Set up your API key
-```bash
-cp .env.example .env
-# Open .env and add your Groq API key (free at console.groq.com)
+Existing volumes are reused and are separate from the Windows data folder. The runtime image contains no API key; enter one through the sidebar for cloud guidance. Local Docker packaging is completed; public deployment is planned as future work.
+
+## Verification and limitations
+
+The following distinguishes historical project evidence from the fresh offline repository check. No new live API or Docker evaluation was performed:
+
+| Evidence | Recorded finding | What it establishes |
+|---|---|---|
+| Historical Windows offline suite | 168 tests passed | Code behavior under controlled/mocked conditions |
+| Repository refresh offline rerun | 168 tests passed in 87.999 seconds after correcting a date-boundary test setup | Current offline regression result; not live answer acceptance |
+| Updated user-run Docker suite | 168 tests passed in 17.640 seconds with networking disabled, no API keys and no persistent health-data volumes attached | Offline container behavior, not live answer quality |
+| SQLite persistence and backup | Synthetic data survived container replacement; backup integrity returned `ok` | Specific storage checks |
+| Real MiniLM/Chroma verification | 16 passages and 384-dimensional embeddings checked | Actual retrieval and metadata checks for the verification setup |
+| Separate network-disabled reopen | Cached model and dedicated verification index reopened without rebuilding; IDs matched and distances matched within tolerance | Persistence of those public verification resources |
+| Retrieval development cases | Expected passages recovered in 8/8 passage cases; an additional exercise paraphrase recovered only 1/2 expected passages | Small-case retrieval behavior, not universal grounding |
+| Focused user-run live checks | Food, plant follow-up, medical boundary, activity uncertainty and unrelated-request behaviors inspected | Only the stated requests and criteria |
+
+The real retrieval verification uses a **dedicated index**, distinct from the app index. `scripts/verify_retrieval.py` has seed and reopen phases. The network-disabled reopen compared source text/metadata, IDs and distances within 0.00001. Its four mocked safeguard tests are separate from that real integration check. The helper is excluded from the runtime image; verification needs a separate read-only mount.
+
+Earlier provider-blocked acceptance cases remain blocked, and earlier failures or partial answers are not relabeled by later focused checks. A protein recheck remained partial; the later stage-note revision was followed by a specific successful sleep recheck, not a complete protein or acceptance-suite rerun. The screenshot examples above are separate demonstrations and preserve their remaining answer limitations.
+
+The knowledge base and live coverage are small. Retrieval may miss useful passages or add irrelevant context. Answers can be repetitive, indirect or incomplete. Summary and follow-up routing have phrasing limits. Provider limits can interrupt evaluation. No clinical validation, systematic user study, load study or longitudinal effectiveness result is claimed.
+
+The first repository-refresh run executed 168 tests and failed two Month/Year subtest assertions in one UI test. That test carried the current week's Monday into another view, which can belong to a previous month/year. Resetting to today before each view assertion corrected the test setup; the app navigation code was unchanged. The subsequent focused run passed 14 tests and the full rerun passed 168. Historical passing runs remain distinct from this sequence.
+
+### Offline tests
+
+```powershell
+$env:HF_HUB_OFFLINE = "1"
+$env:TRANSFORMERS_OFFLINE = "1"
+python -m unittest discover -s tests -v
 ```
 
-### 4. Run the app
-```bash
-streamlit run app.py
-```
+Tests use synthetic records and mock storage/model resources where appropriate. They do not require a Groq key or establish live grounding quality. Optional evaluation scripts, `scripts/evaluate_rag.py` and `scripts/compare_rag.py`, make real provider requests only with `--live`; approve a specific call budget before running them and retain failures as well as successes. Same-model review is not independent factual verification. Local generated evaluation artifacts are not distributed as reproducible acceptance evidence.
 
-App opens at **http://localhost:8502**
+## Project files
 
----
+| Location | Role |
+|---|---|
+| `app.py` | Streamlit pages, session state, request routing and displays |
+| `utils/db.py` | SQLite CRUD and CSV export |
+| `utils/dashboard.py` | Calendar reporting periods, coverage and aggregation |
+| `utils/ai.py` | Scores, record summaries and pipeline integration; legacy helpers retained |
+| `utils/rag.py` | Passage loading, embeddings, Chroma retrieval and source display |
+| `utils/evidence.py` | Indexed evidence units, selection validation and rendering |
+| `utils/grounding.py` | Request handling, bounded context, provider adapters and response assembly |
+| `knowledge_base/nutrition_v1.json` | Curated public passages and metadata |
+| `tests/` and `scripts/` | Offline checks and opt-in evaluation/verification tools |
+| `notebooks/` | Historical prototypes and development experiments; not required to run the app |
+| `Dockerfile`, `compose.yaml`, `.dockerignore` | Local container packaging |
 
-## AI Pipeline
+Never use `git add .` without reviewing changes. Ignore rules do not untrack existing files: the legacy tracked CSV and historical notebook outputs require a separate publication review. Keep personal records, credentials, generated indexes and private evaluation artifacts out of public commits. Only reviewed synthetic captures should appear in documentation.
 
-NutriRecall uses a **RAG (Retrieval-Augmented Generation)** architecture — the LLM never answers from generic training alone. Every response is grounded in:
+## Future work
 
-### 1. TF-IDF Knowledge Retrieval
-A curated nutrition/fitness knowledge base (12 entries) is indexed with scikit-learn's `TfidfVectorizer`. When you ask a question, cosine similarity finds the most relevant knowledge chunks to include in the prompt.
+- Broaden repeated and paraphrased evaluations, retaining unsuccessful results.
+- Improve retrieval relevance/completeness and reduce unnecessary context.
+- Make answers more concise and improve contextual routing.
+- Expand and maintain reviewed public knowledge and verify actual Ollama execution.
+- Prepare public deployment with access controls, secure credentials, backups and operational validation.
 
-### 2. ChromaDB Persistent Memory
-Each session's health summary is stored in a local ChromaDB vector database (`PersistentClient`). Future sessions can retrieve past context — the AI remembers your history across conversations.
+Voice, agents, Postgres and permanent conversational memory are not implemented.
 
-### 3. Health Scoring
-Each day is scored using a weighted formula:
+## Team
 
-```
-health_score = (0.4 × protein_score) + (0.3 × sleep_score) + (0.3 × workout_score)
-```
-
-Scaled to 1–10. Protein score = actual ÷ target (weight × 1.6g/kg).
-
-### 4. LLM — Switchable Backend
-| Mode | Model | How to enable |
-|------|-------|---------------|
-| Cloud (default) | LLaMA 3.1-8b via Groq | Paste key in sidebar |
-| Local | phi3:mini via Ollama | Toggle in sidebar |
-
----
-
-## Tech Stack
-
-| Layer | Technology | Why |
-|-------|-----------|-----|
-| UI | Streamlit | Fast, Python-native, easy to deploy |
-| Data | SQLite + pandas | UNIQUE constraint prevents duplicate entries |
-| Visualisation | Plotly | Interactive charts with hover tooltips |
-| Knowledge retrieval | TF-IDF (scikit-learn) | Lightweight, no embedding API cost |
-| Vector memory | ChromaDB PersistentClient | Survives restarts, real semantic search |
-| LLM (cloud) | LLaMA 3.1 via Groq API | Free, extremely fast inference |
-| LLM (local) | phi3:mini via Ollama | No API key, runs fully offline |
-
----
-
-## Environment Variables
-
-```env
-# .env
-GROQ_API_KEY=gsk_your_key_here   # get free at console.groq.com
-```
-
----
+- **Archit Yadav:** group lead; RAG and scope improvements.
+- **Sneha Kushwaha:** project owner.
+- **Kabir Chauhan:** frontend.
 
 ## License
 
-MIT — free to use, modify, and distribute.
-
----
-
-<div align="center">
-Built by <a href="https://github.com/Sneha-pixel21">Sneha</a> · Powered by Groq + ChromaDB + Streamlit
-</div>
+[MIT](LICENSE).
